@@ -73,8 +73,11 @@ extension AppDelegate {
         selection = name
         selectedInterface = name == "auto" ? defaultInterface() : name
         UserDefaults.standard.set(selection, forKey: "interface")
+        lastSnapshot = nil
         graph.samples = []
+        graph.isNetworkAvailable = false
         graph.interfaceName = NetworkDiscovery.displayName(selectedInterface)
+        refreshPresentation()
         rebuildInterfaceMenu()
     }
 

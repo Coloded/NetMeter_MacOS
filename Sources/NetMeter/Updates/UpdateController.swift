@@ -45,6 +45,8 @@ final class UpdateController: NSObject, SPUUpdaterDelegate {
 
     private func recordUpdateError(_ error: Error) {
         let error = error as NSError
+        // Sparkle reports an up-to-date app through the error callbacks.
+        guard error.domain != SUSparkleErrorDomain || error.code != Int(SUError.noUpdateError.rawValue) else { return }
         // Store a numeric code only: error descriptions may contain feed URLs or paths.
         DiagnosticCenter.shared.record("update", "cycle_failed", detail: String(error.code))
     }
