@@ -4,28 +4,41 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>NetMeter</title>
         <item>
-            <title>1.1.6</title>
-            <pubDate>Mon, 30 Nov 2026 11:30:36 +0300</pubDate>
-            <sparkle:version>8</sparkle:version>
-            <sparkle:shortVersionString>1.1.6</sparkle:shortVersionString>
+            <title>1.1.7</title>
+            <pubDate>Tue, 15 Dec 2026 18:27:48 +0300</pubDate>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>1.1.7</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description sparkle:format="markdown"><![CDATA[# NetMeter 1.1.6
+            <description sparkle:format="markdown"><![CDATA[# NetMeter 1.1.7
 
 ## English
 
-- Fixed diagnostics so an update check that finds no newer version is no longer logged as a failure.
+- Fixed a resource leak during continuous CPU and memory monitoring.
+- Network history now stays intact when you switch between automatic and manual monitoring of the same interface.
+- Traffic totals stay cleared after a reset. The menu bar tooltip updates immediately.
+- Disconnected ports show as offline. A physical port with only a local IPv6 address remains available for manual monitoring.
+- Resource graphs show gaps for missing samples. If a counter resets, the other direction stays visible on network and disk graphs.
+- Graph windows that have moved apart no longer drag each other along. Windows reopen on the display that contained most of the window.
+- Improved diagnostics after launch and wake.
 
-- Clear previous speed readings immediately when switching network interfaces.
+Requires macOS 13 or later. Universal for Apple Silicon and Intel.
 
 ## Русский
 
-- Исправлен журнал диагностики. Когда установлена последняя версия, проверка обновлений больше не записывается как ошибка.
-- При смене сетевого интерфейса прежние показания скорости сбрасываются сразу.
+- Устранена утечка системных ресурсов при длительном мониторинге процессора и памяти.
+- История трафика сохраняется при переключении между «Авто» и ручным выбором того же интерфейса.
+- После сброса итогов прежние данные больше не возвращаются. Подсказка в строке меню обновляется сразу.
+- Для отключённого порта отображается «Нет подключения». Физический порт только с локальным адресом IPv6 можно выбрать вручную.
+- Пропуски измерений видны на графиках. При сбросе одного счётчика на графиках сети и диска сохраняются данные второго направления.
+- Разошедшиеся окна больше не тянут друг друга при перемещении. При восстановлении выбирается экран, на котором была бо́льшая часть окна.
+- Улучшена диагностика при запуске и после выхода из сна.
+
+Требуется macOS 13 или новее. Общая сборка для Apple Silicon и Intel.
 ]]></description>
-            <enclosure url="https://github.com/Coloded/NetMeter_MacOS/releases/download/v1.1.6/NetMeter-stable.dmg" length="1858047" type="application/octet-stream" sparkle:edSignature="wpNWXxSaIYS05U49Yr83ZlReyz+GiS2FDs1CyAPwXEh/4nIVQstANT93qsCf7ar4KeqRb+liCQqx6chkibd0DQ=="></enclosure>
+            <enclosure url="https://github.com/Coloded/NetMeter_MacOS/releases/download/v1.1.7/NetMeter-stable.dmg" length="1880834" type="application/octet-stream" sparkle:edSignature="11bIdab+K6bk31L0itDReFPHxrgpf5QJZ1VWoFxJiX6vTmlP8noH97R0ntfY50nkm2bqQ0IrqIVKqCQpR7JyCA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: pDWoZ1rGfzIL09aWnj6Yk+QyrqtOyPbfJY2FiIu3mKRvGYZpRMYUMfsdQ+dg4IvKDo3RE4dq+y9fqeVR2v2pDA==
-length: 1729
+edSignature: ZqQzXrle3IZ1i2KEO8eisoUsoMadXtOrAF5e2qtcPrXDy1eg4RkqH1AWcFgt/YzYfGG2bEtaF47UAErK7/0EBg==
+length: 3413
 -->

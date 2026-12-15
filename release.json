@@ -1,10 +1,10 @@
 {
-  "tag": "v1.1.6",
-  "commit": "1606032e875465fcef564759f88e9532bc77cfc4",
-  "build": 8,
+  "tag": "v1.1.7",
+  "commit": "38ae3805098271d94648e9d0aa14fff56c315cae",
+  "build": 9,
   "sha256": {
-    "NetMeter-stable.dmg": "ef2ddb1c1e63a84e1c1a909791a6fbed1e7eb7886b39fd6994d0618f6a4a554d",
-    "appcast.xml": "633760cd2299b7bb4bed78155ae9aa5a5b830aa7dae65674f636f6c131788274",
-    "SHA256SUMS.txt": "4ae603bf359dba7ab9d0bb732098d0e4f6c4c4c87985c89d3f363520cbf853f5"
+    "NetMeter-stable.dmg": "27d6649c52518462b8c06a9bfa35a3ff98813bc86480b1606702fe92fd8a0d88",
+    "appcast.xml": "2fde62fdf73dcc0582d7bbf2a0b20dc065399c83cede225e134a285d202f0728",
+    "SHA256SUMS.txt": "02571f168174aa601a6bcde0f45f1265e8fd9ec50e3092eb1b838ae80c0e2aee"
   }
 }
