@@ -177,13 +177,17 @@ docs/              Update guide and screenshots
 
 ```bash
 python3 Tests/test_localization.py
+bash Tests/run_collector_regressions.sh
+bash Tests/run_resource_history_regressions.sh
+bash Tests/run_window_geometry_regressions.sh
+python3 Tests/test_memory_live.py
 bash build.sh --probe
-python3 Tests/test_updates.py --dmg
+python3 Tests/test_updates.py
 ```
 
 The probe checks interface-selection fixtures, local sensors and graph snapping.
-The update test uses temporary local files and confirms that modified appcasts
-and archives are rejected. It requires this app's signing key in the local Keychain.
+The update test uses a disposable signing key and simulated archive to check
+that Sparkle rejects modified appcasts and archives. It runs offline without Keychain access.
 
 Updates use signed appcasts hosted in [GitHub Releases](https://github.com/Coloded/NetMeter_MacOS/releases).
 See [the update guide](docs/updates.md) for configuration,

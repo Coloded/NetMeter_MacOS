@@ -68,16 +68,21 @@ extension AppDelegate {
     }
 
     @objc func selectInterface(_ sender: NSMenuItem) {
-        guard let name = sender.representedObject as? String else { return }
-        selectionGeneration += 1
+        guard let name = sender.representedObject as? String, name != selection else { return }
         selection = name
-        selectedInterface = name == "auto" ? defaultInterface() : name
-        UserDefaults.standard.set(selection, forKey: "interface")
-        lastSnapshot = nil
-        graph.samples = []
-        graph.isNetworkAvailable = false
-        graph.interfaceName = NetworkDiscovery.displayName(selectedInterface)
-        refreshPresentation()
+        settings.defaults.set(selection, forKey: "interface")
+        let target = resolvedInterface
+        // Pinning the current automatic route (or unpinning it) only changes
+        // the preference. Keep the samples and the outstanding traffic delta.
+        if target != selectedInterface {
+            selectedInterface = target
+            collector.resetNetworkBaseline(for: target)
+            lastSnapshot = nil
+            graph.samples = []
+            graph.isNetworkAvailable = false
+            graph.interfaceName = NetworkDiscovery.displayName(target)
+            refreshPresentation()
+        }
         rebuildInterfaceMenu()
     }
 

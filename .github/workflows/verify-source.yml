@@ -18,6 +18,12 @@ jobs:
         run: bash Tests/run_command_regressions.sh
       - name: Collector regressions
         run: bash Tests/run_collector_regressions.sh
+      - name: System metrics and graph history
+        run: |
+          python3 Tests/test_memory_live.py
+          bash Tests/run_resource_history_regressions.sh
+      - name: Window docking and screen selection
+        run: bash Tests/run_window_geometry_regressions.sh
       - name: Text layout regressions
         run: bash Tests/run_layout_regressions.sh
       - name: Diagnostic export regressions

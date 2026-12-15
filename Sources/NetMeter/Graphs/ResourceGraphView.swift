@@ -17,23 +17,14 @@ final class ResourceGraphView: NSView {
 
     func appendCores(_ values: [Double]?) {
         currentCores = values
-        if let values {
-            if coreHistory.count != values.count { coreHistory = Array(repeating: [], count: values.count) }
-            for (index, value) in values.enumerated() {
-                coreHistory[index].append(value)
-                if coreHistory[index].count > 60 { coreHistory[index].removeFirst() }
-            }
-        }
+        ResourceHistory.appendCores(values, to: &coreHistory)
         if showAllCores { needsDisplay = true }
     }
 
     func append(_ value: ResourceReading?) {
         reading = value
         toolTip = [value?.header, value?.footer, value?.secondary, value?.details].compactMap { $0 }.joined(separator: "\n")
-        if let value {
-            history.append((value.first, value.second))
-            if history.count > 60 { history.removeFirst() }
-        }
+        ResourceHistory.append(value.map { ($0.first, $0.second) }, to: &history)
         needsDisplay = true
     }
 
@@ -65,16 +56,18 @@ final class ResourceGraphView: NSView {
                 line.stroke()
             }
         }
-        let scale = percentage ? 100 : max(1024, history.map { max($0.0, $0.1) }.max() ?? 0)
+        let scale = percentage ? 100 : ResourceHistory.scale(history)
         for (index, lineColor) in [color, GraphAppearance.color(id: graphID, component: "line2", fallback: .systemOrange)].enumerated() {
             if percentage && index == 1 { continue }
             let path = NSBezierPath()
             path.lineWidth = 2
-            for (i, value) in history.enumerated() {
-                let y = index == 0 ? value.0 : value.1
-                let point = NSPoint(x: plot.maxX - CGFloat(history.count - 1 - i) * plot.width / 59,
-                                    y: plot.minY + CGFloat(min(max(y / scale, 0), 1)) * plot.height)
-                if i == 0 { path.move(to: point) } else { path.line(to: point) }
+            let values = history.map { index == 0 ? $0.0 : $0.1 }
+            for segment in ResourceHistory.segments(values) {
+                for (offset, i) in segment.enumerated() {
+                    let point = NSPoint(x: plot.maxX - CGFloat(history.count - 1 - i) * plot.width / 59,
+                                        y: plot.minY + CGFloat(min(max(values[i] / scale, 0), 1)) * plot.height)
+                    if offset == 0 { path.move(to: point) } else { path.line(to: point) }
+                }
             }
             lineColor.setStroke()
             path.stroke()

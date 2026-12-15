@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.7
+
+- Fixed accumulating Mach send rights during CPU and memory sampling.
+- Preserve traffic history when selecting the same port, ignore stale measurements after resets and wake, and refresh the totals tooltip immediately.
+- Check physical link state and support manual monitoring of local IPv6 connections.
+- Show gaps for missing resource samples and preserve the unaffected direction when a network or disk counter resets.
+- Discard stale window links before dragging and restore windows on the display with the largest visible intersection.
+- Correct startup diagnostics and add regression coverage for monitoring, graph history, window geometry and the AppKit interface menu.
+
+## 1.1.6
+
+- Clear previous speeds immediately after switching interfaces.
+- Stop logging Sparkle's up-to-date response as an update failure.
+
+## 1.1.5
+
+- Use 64-bit network counters and collect system metrics in the background.
+- Save graph settings independently and support GPU core counts, swap and memory pressure.
+- Add local diagnostic export, signed version-specific updates with Sparkle 2.10.1 and Universal build checks.
+
 ## 1.1.4
 
 - Single-line network heading with interface, link speed and scale maximum.

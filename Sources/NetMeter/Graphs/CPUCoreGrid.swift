@@ -8,9 +8,12 @@ extension ResourceGraphView {
 
     func drawCores() {
         let count = max(coreHistory.count, ProcessInfo.processInfo.activeProcessorCount)
+        func coreValue(_ index: Int) -> String {
+            guard let currentCores, currentCores.indices.contains(index), currentCores[index].isFinite else { return " —" }
+            return String(format: " %.0f%%", currentCores[index])
+        }
         toolTip = (0..<count).map { index in
-            let value = currentCores?.indices.contains(index) == true ? String(format: " %.0f%%", currentCores![index]) : " —"
-            return L("cpu.core", index + 1) + value
+            L("cpu.core", index + 1) + coreValue(index)
         }.joined(separator: "\n")
         let inset: CGFloat = 10
         let area = bounds.insetBy(dx: inset, dy: inset)
@@ -38,16 +41,17 @@ extension ResourceGraphView {
                 let path = NSBezierPath()
                 path.lineWidth = 1.5
                 let history = coreHistory[index]
-                for (i, value) in history.enumerated() {
-                    let point = NSPoint(x: plot.maxX - CGFloat(history.count - 1 - i) * plot.width / 59,
-                                        y: plot.minY + CGFloat(min(max(value, 0), 100) / 100) * plot.height)
-                    if i == 0 { path.move(to: point) } else { path.line(to: point) }
+                for segment in ResourceHistory.segments(history) {
+                    for (offset, i) in segment.enumerated() {
+                        let point = NSPoint(x: plot.maxX - CGFloat(history.count - 1 - i) * plot.width / 59,
+                                            y: plot.minY + CGFloat(min(max(history[i], 0), 100) / 100) * plot.height)
+                        if offset == 0 { path.move(to: point) } else { path.line(to: point) }
+                    }
                 }
                 color.setStroke()
                 path.stroke()
             }
-            let value = currentCores?.indices.contains(index) == true ? String(format: " %.0f%%", currentCores![index]) : " —"
-            let label = L("cpu.core", index + 1) + (showRates ? value : "")
+            let label = L("cpu.core", index + 1) + (showRates ? coreValue(index) : "")
             GraphTextLayout.draw(label, rect: NSRect(x: x, y: y + cellHeight - labelHeight, width: max(cellWidth, 1), height: labelHeight), role: "values", fallback: 10, color: GraphAppearance.color(id: graphID, component: "label1", fallback: GraphAppearance.text))
         }
     }

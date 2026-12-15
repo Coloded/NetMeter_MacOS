@@ -180,13 +180,17 @@ docs/              Инструкция по обновлениям и скри�
 
 ```bash
 python3 Tests/test_localization.py
+bash Tests/run_collector_regressions.sh
+bash Tests/run_resource_history_regressions.sh
+bash Tests/run_window_geometry_regressions.sh
+python3 Tests/test_memory_live.py
 bash build.sh --probe
-python3 Tests/test_updates.py --dmg
+python3 Tests/test_updates.py
 ```
 
 Диагностика проверяет сценарии выбора интерфейса, местные датчики и склейку.
-Тест обновлений использует временные локальные файлы и проверяет отказ при
-изменении ленты или архива. Для него нужен ключ этого приложения в местном Keychain.
+Тест обновлений использует одноразовый ключ и тестовый архив. Он проверяет, что
+Sparkle отклоняет изменённую ленту или архив, и работает без сети и доступа к Связке ключей.
 
 Обновления используют подписанную ленту из [GitHub Releases](https://github.com/Coloded/NetMeter_MacOS/releases).
 Настройка, хранение ключа и выпуск описаны в

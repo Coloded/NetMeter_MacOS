@@ -201,10 +201,12 @@ extension AppDelegate {
     }
 
     @objc func resetTotals() {
-        UserDefaults.standard.set(0, forKey: "totalDown")
-        UserDefaults.standard.set(0, forKey: "totalUp")
+        collector.resetNetworkBaseline(for: selectedInterface)
+        settings.defaults.set(0, forKey: "totalDown")
+        settings.defaults.set(0, forKey: "totalUp")
         sessionDown = 0
         sessionUp = 0
         updateTotalsLabel()
+        updateStatusRates(lastSnapshot?.network.sample)
     }
 }

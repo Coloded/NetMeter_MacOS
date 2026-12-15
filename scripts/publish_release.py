@@ -56,7 +56,9 @@ def main():
         shutil.copyfile(ROOT / '.github/workflows/publish-release.yml', workflow)
         shutil.copyfile(directory / 'release-notes.md', work / 'release-notes.md')
         (work / 'release.json').write_text(json.dumps(metadata, indent=2) + '\n')
-        git('add', '.github/workflows/publish-release.yml', 'assets', 'release-notes.md', 'release.json', cwd=work)
+        # Stage only the verified files. macOS can create AppleDouble sidecars on external volumes.
+        git('add', '.github/workflows/publish-release.yml', 'release-notes.md', 'release.json',
+            *(f'assets/{name}' for name in names), cwd=work)
         git('commit', '-m', 'Publish NetMeter ' + version, cwd=work)
         git('push', 'origin', 'HEAD:refs/heads/release-assets', cwd=work)
     print(f'Signed files sent over SSH. Publication status: https://github.com/{config["repository"]}/actions')

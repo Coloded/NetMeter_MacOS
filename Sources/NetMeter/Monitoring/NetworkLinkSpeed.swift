@@ -5,6 +5,11 @@ enum NetworkLinkSpeed {
     private static let lock = NSLock()
     private static var cache: [String: (time: TimeInterval, megabits: Double?)] = [:]
 
+    static func invalidate(_ name: String) {
+        lock.lock(); defer { lock.unlock() }
+        cache.removeValue(forKey: name)
+    }
+
     static func megabitsPerSecond(interface name: String, wifi: Bool) -> Double? {
         let now = ProcessInfo.processInfo.systemUptime
         lock.lock(); let cached = cache[name]; lock.unlock()

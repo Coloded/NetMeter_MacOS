@@ -10,14 +10,14 @@ enum GraphAppearance {
         if second { return id == "network" ? .systemGreen : .systemOrange }
         return ["network": NSColor.systemRed, "cpu": .systemBlue, "memory": .systemPurple, "gpu": .systemGreen, "disk": .systemCyan][id] ?? .systemBlue
     }
-    static func color(id: String, component: String, fallback: NSColor) -> NSColor {
-        guard let data = UserDefaults.standard.data(forKey: "color-\(id)-\(component)"),
+    static func color(id: String, component: String, fallback: NSColor, defaults: UserDefaults = .standard) -> NSColor {
+        guard let data = defaults.data(forKey: "color-\(id)-\(component)"),
               let color = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data) else { return fallback }
         return color
     }
-    static func save(_ color: NSColor, id: String, component: String) {
+    static func save(_ color: NSColor, id: String, component: String, defaults: UserDefaults = .standard) {
         if let data = try? NSKeyedArchiver.archivedData(withRootObject: color, requiringSecureCoding: true) {
-            UserDefaults.standard.set(data, forKey: "color-\(id)-\(component)")
+            defaults.set(data, forKey: "color-\(id)-\(component)")
         }
     }
 }

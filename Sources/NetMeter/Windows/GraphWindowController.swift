@@ -80,7 +80,7 @@ extension AppDelegate {
 
     func containGraphWindow(_ window: NSWindow) {
         let screens = NSScreen.screens.map(\.visibleFrame)
-        guard let area = screens.first(where: { $0.intersects(window.frame) }) ?? screens.first else { return }
+        guard let area = WindowGeometry.bestScreen(for: window.frame, screens: screens) else { return }
         let width = min(window.frame.width, area.width), height = min(window.frame.height, area.height)
         let x = max(area.minX, min(window.frame.minX, area.maxX - width))
         let y = max(area.minY, min(window.frame.minY, area.maxY - height))

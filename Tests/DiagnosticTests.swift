@@ -27,6 +27,7 @@ struct DiagnosticTests {
         center.record("command", "failed", detail: privateValues[4], interval: 0)
         center.record(privateValues[0], privateValues[4], interval: 0)
         center.sensor(privateValues[2], available: true)
+        center.sensor("cpu", available: true)
         center.sensor("gpu", available: false)
         center.sensor("gpu", available: false)
         center.sensor("gpu", available: true)
@@ -45,6 +46,8 @@ struct DiagnosticTests {
         expect(settings["totalUnit"] as? String == "GiB/s", "valid enum preference retained")
         expect(settings["language"] == nil && settings["graphStyle"] == nil && settings["rateUnit"] == nil && settings["maximumRateUnit"] == nil, "invalid or private enum values omitted")
         let events = report["events"] as? [[String: String]] ?? []
+        expect(!events.contains { $0["category"] == "sensor" && $0["detail"] == "cpu" }, "initial healthy sensor is not a recovery")
+        expect((report["sensors"] as? [String: Bool])?["cpu"] == true, "initial healthy sensor status retained")
         expect(events.filter { $0["category"] == "command" && $0["detail"] == "redacted" }.count == 4, "bare token/IP and paths are explicitly redacted")
         expect((report["sensors"] as? [String: Bool])?[privateValues[2]] == nil, "private sensor name rejected")
         expect(events.filter { $0["code"] == "baseline_reset" }.count == 1, "repeated errors are throttled")

@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var graph: NetworkGraphView!
     var timer: Timer?
     var selection = UserDefaults.standard.string(forKey: "interface") ?? "auto"
-    var selectionGeneration = 0
+    var resolvedInterface: String { selection == "auto" ? defaultInterface() : selection }
     var selectedInterface = ""
     var interfaceMenu: NSMenu!
     var refreshCount = 0
@@ -62,14 +62,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     }
 
     @objc func tick() {
-        let requestedSelection = selection
-        let generation = selectionGeneration
-        collector.collect(selection: requestedSelection) { [weak self] snapshot in
-            guard let self, selection == requestedSelection, generation == selectionGeneration else { return }
+        collector.collect(selection: selection) { [weak self] snapshot in
+            // A mode change can keep the same device while an automatic
+            // discovery of a different route is still in flight.
+            guard let self, snapshot.interface == resolvedInterface else { return }
             lastSnapshot = snapshot
             selectedInterface = snapshot.interface
             graph.interfaceName = snapshot.interfaceTitle
-            if snapshot.gap || snapshot.network.discontinuity { graph.samples = [] }
+            // A single counter reset leaves the opposite direction valid.
+            if snapshot.gap || snapshot.network.sample == nil { graph.samples = [] }
             graph.isNetworkAvailable = snapshot.network.sample != nil
             if let sample = snapshot.network.sample {
                 graph.samples.append(sample)

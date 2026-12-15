@@ -9,6 +9,7 @@ struct NetworkMeasurement {
 
 struct NetworkRateTracker {
     private var previous: (interface: String, received: UInt64, sent: UInt64, time: Double)?
+    var hasBaseline: Bool { previous != nil }
     mutating func reset() { previous = nil }
     mutating func sample(interface: String, counters: (received: UInt64, sent: UInt64)?, uptime: Double) -> NetworkMeasurement {
         guard !interface.isEmpty, let counters, uptime.isFinite else {

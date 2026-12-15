@@ -46,42 +46,81 @@ enum NetworkDiscovery {
             ?? routes.first?.0 ?? ""
     }
 
+    // IFF_RUNNING can remain set with a disconnected cable. For physical ports
+    // prefer the actual link state, keeping address-based discovery for VPNs
+    // and devices for which SystemConfiguration does not publish a link.
+    static func activePorts(addressed: Set<String>, local: Set<String>, physical: Set<String>,
+                            links: [String: Bool]) -> (manual: Set<String>, automatic: Set<String>) {
+        var active = addressed.union(local.intersection(physical))
+        for (name, connected) in links {
+            if connected { active.insert(name) } else { active.remove(name) }
+        }
+        // A direct IPv6 link can carry local traffic without a default route.
+        return (active, active.intersection(addressed))
+    }
+
+    private static func linkStates(_ store: SCDynamicStore, physical: Set<String>) -> [String: Bool] {
+        func key(_ name: String) -> String { "State:/Network/Interface/\(name)/Link" }
+        let keys = physical.map(key) as CFArray
+        guard let states = SCDynamicStoreCopyMultiple(store, keys, nil) as? [String: [String: Any]] else { return [:] }
+        var links: [String: Bool] = [:]
+        for name in physical {
+            links[name] = states[key(name)]?[kSCPropNetLinkActive as String] as? Bool
+        }
+        return links
+    }
+
     static func primary() -> String {
         if Thread.isMainThread { lock.lock(); defer { lock.unlock() }; return knownPrimary }
 
-        let active = Set(activeInterfaces())
+        let addresses = interfaceAddresses()
         let physical = Set(hardware().keys)
+        let store = SCDynamicStoreCreate(nil, L("app.name") as CFString, nil, nil)
+        let ports = activePorts(addressed: addresses.routable, local: addresses.local, physical: physical,
+                                links: store.map { linkStates($0, physical: physical) } ?? [:])
+        let active = ports.automatic
         var preferred: String?
-        if let store = SCDynamicStoreCreate(nil, L("app.name") as CFString, nil, nil) {
+        if let store {
             for family in ["IPv4", "IPv6"] {
                 if let state = SCDynamicStoreCopyValue(store, "State:/Network/Global/\(family)" as CFString) as? [String: Any],
                    let name = state[kSCDynamicStorePropNetPrimaryInterface as String] as? String,
                    active.contains(name), physical.contains(name) { preferred = name; break }
             }
         }
-        if let preferred {
-            lock.lock(); knownPrimary = preferred; knownActive = Array(active).sorted(); lock.unlock()
-            return preferred
-        }
         var tables = ""
-        for family in ["inet", "inet6"] {
-            if let output = BoundedCommand.run("/usr/sbin/netstat", ["-rn", "-f", family]) { tables += output + "\n" }
+        if preferred == nil && !active.isEmpty {
+            for family in ["inet", "inet6"] {
+                if let output = BoundedCommand.run("/usr/sbin/netstat", ["-rn", "-f", family]) { tables += output + "\n" }
+            }
         }
         let selected = choosePrimary(routeText: tables, active: active, physical: physical, preferred: preferred)
-        lock.lock(); knownPrimary = selected; knownActive = Array(active).sorted(); lock.unlock()
+        lock.lock()
+        let changed = ports.manual.symmetricDifference(knownActive)
+        knownPrimary = selected
+        knownActive = ports.manual.sorted()
+        lock.unlock()
+        for name in changed { NetworkLinkSpeed.invalidate(name) }
         return selected
     }
 
     static func displayName(_ name: String) -> String {
         if name.isEmpty { return L("network.offline") }
-        if let type = hardware()[name] {
+        // primary() refreshes both caches once per poll. Reuse that snapshot
+        // for the title and menus, including a manually pinned offline device.
+        lock.lock()
+        let type = knownHardware[name]
+        let active = knownActive.contains(name)
+        lock.unlock()
+        if let type {
             let base = "\(type) (\(name))"
+            if !active { return base + " · " + L("network.offline") }
             if type == "Ethernet" || type == "Wi-Fi" {
                 return base + " · " + NetworkLinkSpeed.label(interface: name, wifi: type == "Wi-Fi")
             }
             return base
         }
-        return isTunnel(name) ? "VPN (\(name))" : name
+        let base = isTunnel(name) ? "VPN (\(name))" : name
+        return active ? base : base + " · " + L("network.offline")
     }
 }
 
@@ -107,10 +146,13 @@ func counters() -> [String: (received: UInt64, sent: UInt64)] {
 }
 
 func activeInterfaces() -> [String] {
-    if Thread.isMainThread { return NetworkDiscovery.cachedActive() }
-    var result = Set<String>()
+    NetworkDiscovery.cachedActive()
+}
+
+private func interfaceAddresses() -> (routable: Set<String>, local: Set<String>) {
+    var routable = Set<String>(), local = Set<String>()
     var head: UnsafeMutablePointer<ifaddrs>?
-    guard getifaddrs(&head) == 0, let first = head else { return [] }
+    guard getifaddrs(&head) == 0, let first = head else { return ([], []) }
     defer { freeifaddrs(head) }
     var current: UnsafeMutablePointer<ifaddrs>? = first
     while let item = current {
@@ -120,14 +162,15 @@ func activeInterfaces() -> [String] {
         guard entry.ifa_flags & UInt32(IFF_UP | IFF_RUNNING) == UInt32(IFF_UP | IFF_RUNNING),
               entry.ifa_flags & UInt32(IFF_LOOPBACK) == 0,
               let address = entry.ifa_addr else { continue }
-        if address.pointee.sa_family == UInt8(AF_INET) { result.insert(name) }
+        if address.pointee.sa_family == UInt8(AF_INET) { routable.insert(name) }
         if address.pointee.sa_family == UInt8(AF_INET6) {
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             if getnameinfo(address, socklen_t(address.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST) == 0 {
                 let ip = String(cString: host)
-                if !ip.hasPrefix("fe80:") && !ip.hasPrefix("ff") && ip != "::1" { result.insert(name) }
+                if ["fe8", "fe9", "fea", "feb"].contains(String(ip.prefix(3))) { local.insert(name) }
+                else if !ip.hasPrefix("ff") && ip != "::1" && ip != "::" { routable.insert(name) }
             }
         }
     }
-    return result.sorted()
+    return (routable, local)
 }

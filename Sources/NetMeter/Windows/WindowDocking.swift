@@ -69,6 +69,9 @@ final class WindowDocking: NSObject, NSWindowDelegate {
 
     func windowWillMove(_ notification: Notification) {
         guard !applying, let window = notification.object as? NSWindow, let id = id(for: window) else { return }
+        // Validate before the first drag delta, while touching edges still match.
+        let valid = WindowGeometry.validLinks(links, frames: windows.mapValues { $0.frame })
+        if valid != links { links = valid; save() }
         if NSEvent.modifierFlags.contains(.option) {
             links.removeAll { $0.contains(id) }
             save()
@@ -108,32 +111,13 @@ final class WindowDocking: NSObject, NSWindowDelegate {
         save()
     }
 
-    // The returned translation joins one pair of outer edges, preserving the
-    // perpendicular offset unless their corners are already near each other.
-    static func snapOffset(_ a: NSRect, _ b: NSRect, threshold: CGFloat = 18) -> NSPoint? {
-        var choices: [NSPoint] = []
-        if min(a.maxY, b.maxY) - max(a.minY, b.minY) > 25 {
-            let alignY = [b.minY - a.minY, b.maxY - a.maxY].min { abs($0) < abs($1) } ?? 0
-            for dx in [b.minX - a.maxX, b.maxX - a.minX] where abs(dx) <= threshold {
-                choices.append(NSPoint(x: dx, y: abs(alignY) <= threshold ? alignY : 0))
-            }
-        }
-        if min(a.maxX, b.maxX) - max(a.minX, b.minX) > 25 {
-            let alignX = [b.minX - a.minX, b.maxX - a.maxX].min { abs($0) < abs($1) } ?? 0
-            for dy in [b.minY - a.maxY, b.maxY - a.minY] where abs(dy) <= threshold {
-                choices.append(NSPoint(x: abs(alignX) <= threshold ? alignX : 0, y: dy))
-            }
-        }
-        return choices.min { hypot($0.x, $0.y) < hypot($1.x, $1.y) }
-    }
-
     private func snap(_ id: String) {
         let members = group(id)
         var best: (String, String, NSPoint)?
         for member in members {
             guard let window = windows[member] else { continue }
             for (targetID, target) in windows where target.isVisible && !members.contains(targetID) {
-                guard let offset = Self.snapOffset(window.frame, target.frame) else { continue }
+                guard let offset = WindowGeometry.snapOffset(window.frame, target.frame) else { continue }
                 // Do not pull a third window through an unrelated window.
                 let collision = members.contains { moving in
                     guard let frame = windows[moving]?.frame else { return false }

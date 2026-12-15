@@ -23,24 +23,36 @@ enum RuntimeDiagnostics {
             precondition(NetworkDiscovery.choosePrimary(routeText: "default fe80::1 UGSc en8 7200", active: ["en8"], physical: ["en8"], preferred: nil) == "en8")
             precondition(NetworkDiscovery.choosePrimary(routeText: routing, active: [], physical: [], preferred: nil).isEmpty)
             precondition(NetworkDiscovery.choosePrimary(routeText: "", active: ["en9"], physical: ["en9"], preferred: "en9") == "en9")
+            let ports = NetworkDiscovery.activePorts(addressed: ["en7", "en10", "utun4"], local: ["en8", "awdl0"],
+                                                     physical: ["en7", "en8", "en10"], links: ["en7": false, "en10": true])
+            precondition(ports.manual == ["en8", "en10", "utun4"], "local IPv6 port is available for manual monitoring")
+            precondition(ports.automatic == ["en10", "utun4"], "inactive and link-local-only ports cannot be auto-selected")
+            precondition(NetworkDiscovery.choosePrimary(routeText: routing, active: ports.automatic, physical: ["en7", "en10"], preferred: "en7") == "en10")
             var translations: [String: String] = [:]
             for language in L10n.supported {
                 let text = L10n.text("menu.settings", language: language)
                 precondition(text != "menu.settings" && !text.isEmpty)
                 translations[language] = text
             }
-            let testID = "diagnostic-" + UUID().uuidString
-            GraphAppearance.save(.red, id: testID, component: "line1")
-            GraphAppearance.save(.blue, id: testID, component: "label1")
-            precondition(GraphAppearance.color(id: testID, component: "line1", fallback: .black).isEqual(NSColor.red))
-            precondition(GraphAppearance.color(id: testID, component: "label1", fallback: .black).isEqual(NSColor.blue))
-            precondition(GraphAppearance.color(id: testID, component: "line2", fallback: .green).isEqual(NSColor.green))
-            for component in ["line1", "label1"] { UserDefaults.standard.removeObject(forKey: "color-\(testID)-\(component)") }
+            let suite = "netmeter.qa.colors." + UUID().uuidString
+            let defaults = UserDefaults(suiteName: suite)!
+            defer { defaults.removePersistentDomain(forName: suite) }
+            GraphAppearance.save(.red, id: "network", component: "line1", defaults: defaults)
+            GraphAppearance.save(.blue, id: "network", component: "label1", defaults: defaults)
+            precondition(GraphAppearance.color(id: "network", component: "line1", fallback: .black, defaults: defaults).isEqual(NSColor.red))
+            precondition(GraphAppearance.color(id: "network", component: "label1", fallback: .black, defaults: defaults).isEqual(NSColor.blue))
+            precondition(GraphAppearance.color(id: "network", component: "line2", fallback: .green, defaults: defaults).isEqual(NSColor.green))
+            // Discovery is cache-only on main. Prime the same caches as the live collector.
+            let discovery = DispatchGroup()
+            DispatchQueue.global(qos: .utility).async(group: discovery) {
+                _ = NetworkDiscovery.displayName(defaultInterface())
+            }
             let metrics = SystemMetrics()
             _ = metrics.cpu()
             _ = metrics.cpuCores()
             _ = metrics.disk()
             Thread.sleep(forTimeInterval: 1)
+            precondition(discovery.wait(timeout: .now() + 10) == .success, "Network discovery timed out")
             let cores = metrics.cpuCores() ?? []
             let values: [String: Any] = [
                 "cpu": metrics.cpu()?.footer ?? "unavailable",
@@ -65,7 +77,7 @@ enum RuntimeDiagnostics {
                                   NSRect(x: -105, y: 0, width: 100, height: 100),
                                   NSRect(x: 0, y: 205, width: 100, height: 100),
                                   NSRect(x: 0, y: -105, width: 100, height: 100)].allSatisfy {
-                    WindowDocking.snapOffset($0, NSRect(x: 0, y: 0, width: 200, height: 200)) != nil
+                    WindowGeometry.snapOffset($0, NSRect(x: 0, y: 0, width: 200, height: 200)) != nil
                 }
             ]
             if let data = try? JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys]),

@@ -36,8 +36,10 @@ final class DiagnosticCenter {
     }
     func sensor(_ name: String, available: Bool) {
         guard ["network", "cpu", "memory", "gpu", "disk"].contains(name) else { return }
-        lock.lock(); let changed = sensors[name] != available; sensors[name] = available; lock.unlock()
-        if changed { record("sensor", available ? "restored" : "unavailable", detail: name, interval: 0) }
+        lock.lock(); let previous = sensors.updateValue(available, forKey: name); lock.unlock()
+        if previous != available && (previous != nil || !available) {
+            record("sensor", available ? "restored" : "unavailable", detail: name, interval: 0)
+        }
     }
     func report(settings: SettingsStore, info: [String: Any] = Bundle.main.infoDictionary ?? [:]) -> [String: Any] {
         lock.lock(); let log = events; let state = sensors; lock.unlock()
